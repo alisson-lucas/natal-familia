@@ -12,6 +12,21 @@ type Item = {
   estado: "espera" | "enviando" | "pronto" | "erro"; progresso: number; erro?: string; tentar?: boolean;
 };
 
+/** Diz à pessoa o que deu errado. O detalhe no fim ajuda a descobrir a causa quando ela conta. */
+function explicar(e: unknown) {
+  const { message = "", code = "", statusCode = "", status = "" } =
+    (e ?? {}) as { message?: string; code?: string; statusCode?: string | number; status?: string | number };
+  const texto = `${message} ${code} ${statusCode} ${status}`.toLowerCase();
+  if (typeof navigator !== "undefined" && !navigator.onLine) return "Sem internet. Conecte no Wi-Fi e tente de novo.";
+  if (/failed to fetch|networkerror|load failed/.test(texto)) return "A conexão caiu no meio do envio. Tente de novo.";
+  if (/413|too large|exceeded the maximum/.test(texto)) return "Esta foto é grande demais. Tire um print dela e envie o print.";
+  if (/permission-denied|row-level security|unauthorized|403|42501/.test(texto)) {
+    return "O envio foi recusado. Abra de novo o link do QR code e tente outra vez.";
+  }
+  const detalhe = (code || statusCode || message || String(e)).toString().slice(0, 60);
+  return `Não foi enviada (${detalhe}). Tente de novo.`;
+}
+
 export default function Enviar() {
   const codigo = useCodigo();
   const { usuario, erro: erroLogin } = useUsuario();
@@ -50,10 +65,7 @@ export default function Enviar() {
         ocupado.current = false;
         const previsto = e instanceof ErroMidia;
         if (!previsto) console.error(e);
-        mudar(item.id, {
-          estado: "erro", tentar: !previsto,
-          erro: previsto ? e.message : "Não foi enviada. Confira a internet e tente de novo.",
-        });
+        mudar(item.id, { estado: "erro", tentar: !previsto, erro: previsto ? e.message : explicar(e) });
       }
     })();
   }, [itens, codigo, usuario]);

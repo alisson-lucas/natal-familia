@@ -2,6 +2,8 @@ import type { Midia } from "./tipos";
 
 const LADO_FOTO = 2048;
 const LADO_MINI = 640;
+/** Um pouco abaixo dos 3 MB que o bucket "fotos" aceita. */
+const LIMITE = 2.8 * 1024 * 1024;
 
 /** Erro com mensagem pronta para mostrar à pessoa. */
 export class ErroMidia extends Error {}
@@ -36,7 +38,13 @@ export async function preparar(arquivo: File): Promise<Midia> {
       throw new ErroMidia("Este formato de foto não abre aqui. Tire um print dela e envie o print.");
     });
     // Redesenhar também remove a localização gravada na foto.
-    const grande = await reduzir(img, img.naturalWidth, img.naturalHeight, LADO_FOTO, 0.82);
+    let grande = await reduzir(img, img.naturalWidth, img.naturalHeight, LADO_FOTO, 0.82);
+    // O Supabase recusa arquivos acima de 3 MB: fotos com muito detalhe são comprimidas de novo.
+    for (const [lado, qualidade] of [[LADO_FOTO, 0.7], [1600, 0.7], [1280, 0.65]] as const) {
+      if (grande.blob.size <= LIMITE) break;
+      grande = await reduzir(img, img.naturalWidth, img.naturalHeight, lado, qualidade);
+    }
+    if (grande.blob.size > LIMITE) throw new ErroMidia("Esta foto é grande demais. Tire um print dela e envie o print.");
     const mini = await reduzir(img, img.naturalWidth, img.naturalHeight, LADO_MINI, 0.72);
     return {
       arquivo: grande.blob, mini: mini.blob, largura: grande.width, altura: grande.height,
