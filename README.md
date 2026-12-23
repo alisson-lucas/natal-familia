@@ -53,9 +53,9 @@ Não mude o `CODIGO_FESTA` nem o endereço do site depois de imprimir: os QR cod
 | `/qrcodes` | Cartões para imprimir, com um do Wi-Fi |
 | `/painel` | Encerrar envios e liberar a exclusão de qualquer foto |
 
-## Mudar nome, missões e data final
+## Mudar nome e data final
 
-Edite `festa.config.json` e publique o site de novo. Se mudar a data, rode também `npm run preparar` e o SQL no Supabase. Não mude o `id` de uma missão depois de imprimir os cartões.
+Edite `festa.config.json` e publique o site de novo. Se mudar a data, rode também `npm run preparar` e o SQL no Supabase.
 
 ## Depois da festa
 

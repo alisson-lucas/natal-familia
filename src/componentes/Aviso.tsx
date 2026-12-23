@@ -4,8 +4,8 @@ import { dados } from "@/lib/dados";
 export function Aviso({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <main className="papel grid min-h-dvh place-items-center p-5">
-      <div className="max-w-md rounded-md bg-white p-7">
-        <h1 className="font-letreiro text-3xl leading-tight text-goiaba">{titulo}</h1>
+      <div className="max-w-md rounded-md bg-neve text-pinheiro p-7">
+        <h1 className="font-letreiro text-3xl leading-tight text-vermelho">{titulo}</h1>
         <div className="mt-3">{children}</div>
       </div>
     </main>
@@ -26,7 +26,7 @@ export const CodigoErrado = () => (
 
 export const FaixaDemo = () =>
   dados.demo ? (
-    <p className="bg-folha px-4 py-2 text-center text-sm text-white print:hidden">
+    <p className="bg-pinheiro px-4 py-2 text-center text-sm text-white print:hidden">
       Demonstração: o Supabase ainda não foi configurado e as fotos somem ao recarregar.
     </p>
   ) : null;

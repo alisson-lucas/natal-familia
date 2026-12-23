@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CodigoErrado, SemCodigo } from "@/componentes/Aviso";
 import { Qr } from "@/componentes/Qr";
-import { acharMissao, nomeFesta } from "@/lib/festa";
+import { nomeFesta } from "@/lib/festa";
 import { useCodigo, useFotos, useOrigem, useUsuario } from "@/lib/hooks";
 import type { Foto } from "@/lib/tipos";
 
@@ -68,34 +68,32 @@ export default function Tv() {
   if (codigo === "") return <SemCodigo />;
   if (erro === "permission-denied" || erroLogin) return <CodigoErrado />;
   const link = `${origem}/?f=${codigo}`;
-  const missao = acharMissao(atual?.missao);
 
   return (
     <main className={`papel relative flex h-dvh overflow-hidden ${telaCheia ? "cursor-none" : ""}`}>
       <div className="grid min-w-0 flex-1 place-items-center p-[3vh]">
         {atual ? (
-          <figure key={`${atual.id}`} className="surgir flex max-h-full max-w-full flex-col bg-white p-[1.4vh]">
+          <figure key={`${atual.id}`} className="surgir flex max-h-full max-w-full flex-col bg-neve text-pinheiro p-[1.4vh]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={atual.url} alt="" onError={() => setTimeout(avancar, 1500)} className="max-h-[80vh] min-h-0 max-w-full object-contain" />
-            <figcaption className="flex items-baseline justify-between gap-6 px-1 pt-[1.4vh] text-[3.2vh] leading-tight">
-              <span className="font-letreiro text-goiaba-escura">{atual.nome}</span>
-              {missao && <span className="text-[2.4vh]">{missao.titulo}</span>}
+            <figcaption className="px-1 pt-[1.4vh] text-[3.2vh] leading-tight">
+              <span className="font-letreiro text-vermelho-escuro">{atual.nome}</span>
             </figcaption>
           </figure>
         ) : (
-          <p className="bg-white px-10 py-8 font-letreiro text-[6vh] leading-tight text-goiaba">
+          <p className="bg-neve text-pinheiro px-10 py-8 font-letreiro text-[6vh] leading-tight text-vermelho">
             {fotos ? "A primeira foto pode ser sua" : "Carregando fotos…"}
           </p>
         )}
       </div>
-      <aside className="flex w-[24vw] min-w-52 flex-col justify-between bg-manga p-[2vw]">
+      <aside className="flex w-[24vw] min-w-52 flex-col justify-between bg-dourado text-pinheiro p-[2vw]">
         <h1 className="font-letreiro text-[2.9vw] leading-[1.05]">{nomeFesta}</h1>
         <div>
           <Qr texto={link} className="w-full" />
           <p className="mt-[1.5vh] text-[1.6vw] font-bold leading-tight">Aponte a câmera e mande a sua foto</p>
           <p className="mt-1 text-[1.3vw]">{total >= 300 ? "Mais de 300 fotos" : total === 1 ? "1 foto" : `${total} fotos`} até agora</p>
           {!telaCheia && (
-            <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} className="mt-3 min-h-12 w-full rounded-md bg-folha px-4 font-bold text-white">Tela cheia</button>
+            <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} className="mt-3 min-h-12 w-full rounded-md bg-pinheiro px-4 font-bold text-white">Tela cheia</button>
           )}
         </div>
       </aside>

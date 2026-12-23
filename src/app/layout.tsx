@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Envie suas fotos e veja as de todo mundo.",
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#d42f46" };
+export const viewport: Viewport = { themeColor: "#b3122e" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

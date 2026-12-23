@@ -36,10 +36,6 @@ export function useCodigo() {
   }, () => undefined);
 }
 
-export function useMissaoDaUrl() {
-  return useSyncExternalStore(assinar, () => naUrl("m"), () => "");
-}
-
 export function useOrigem() {
   return useSyncExternalStore(assinar, () => window.location.origin, () => "");
 }
@@ -58,17 +54,17 @@ export function useAberta(codigo: string | undefined, usuario: Usuario | null) {
   return aberta;
 }
 
-export function useFotos(codigo: string | undefined, uid: string | undefined, limite: number, missao?: string) {
+export function useFotos(codigo: string | undefined, uid: string | undefined, limite: number) {
   const [estado, setEstado] = useState<{ chave: string; fotos: Foto[]; erro: string | null }>();
-  const chave = `${codigo}/${missao ?? ""}`;
+  const chave = codigo ?? "";
   useEffect(() => {
     if (!codigo || !uid) return;
     return dados.ouvirFotos(
-      { codigo, missao, limite },
+      { codigo, limite },
       (fotos) => setEstado({ chave, fotos, erro: null }),
       (e) => setEstado({ chave, fotos: [], erro: (e as { code?: string })?.code ?? "desconhecido" }),
     );
-  }, [codigo, uid, limite, missao, chave]);
+  }, [codigo, uid, limite, chave]);
   const atual = estado?.chave === chave ? estado : undefined;
   return { fotos: atual?.fotos, erro: atual?.erro ?? null };
 }

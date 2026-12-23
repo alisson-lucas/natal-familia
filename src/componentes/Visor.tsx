@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { acharMissao } from "@/lib/festa";
 import type { Foto } from "@/lib/tipos";
 
 export function Visor({ fotos, id, irPara, fechar, podeApagar, apagar }: {
@@ -18,14 +17,13 @@ export function Visor({ fotos, id, irPara, fechar, podeApagar, apagar }: {
   if (!foto) return null;
 
   const mover = (d: number) => { const f = fotos[pos + d]; if (f) { setConfirmar(null); setFalhou(false); irPara(f.id); } };
-  const missao = acharMissao(foto.missao);
   const botao = "min-h-12 rounded-md px-4 font-bold";
 
   return (
     <dialog
       ref={janela} onClose={fechar} aria-label={`Foto de ${foto.nome}`}
       onKeyDown={(e) => { if (e.key === "ArrowRight") mover(1); if (e.key === "ArrowLeft") mover(-1); }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-folha text-white"
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-noite text-white"
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-2 p-3">
@@ -51,15 +49,14 @@ export function Visor({ fotos, id, irPara, fechar, podeApagar, apagar }: {
           <div>
             <p className="text-xl font-bold">{foto.nome}</p>
             <p className="text-base">
-              {missao ? `${missao.titulo}, ` : ""}
               {foto.criadoEm.toLocaleString("pt-BR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
             </p>
           </div>
           <div className="flex gap-2">
             {podeApagar(foto) && (confirmar === foto.id
-              ? <button className={`${botao} bg-goiaba`} onClick={() => apagar(foto).catch(() => setFalhou(true))}>Apagar para todos</button>
+              ? <button className={`${botao} bg-vermelho`} onClick={() => apagar(foto).catch(() => setFalhou(true))}>Apagar para todos</button>
               : <button className={`${botao} bg-white/15`} onClick={() => setConfirmar(foto.id)}>Apagar</button>)}
-            <a href={foto.baixar} download className={`${botao} grid place-items-center bg-manga text-folha`}>Baixar</a>
+            <a href={foto.baixar} download className={`${botao} grid place-items-center bg-dourado text-pinheiro`}>Baixar</a>
           </div>
           {falhou && <p role="alert" className="w-full">Não foi apagada. Confira a internet e tente de novo.</p>}
         </div>

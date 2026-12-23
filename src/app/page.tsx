@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CodigoErrado, FaixaDemo, SemCodigo } from "@/componentes/Aviso";
 import { dados } from "@/lib/dados";
-import { acharMissao, envioEncerradoPorData, missoes, nomeFesta } from "@/lib/festa";
-import { useAberta, useCodigo, useFotos, useGuardado, useMissaoDaUrl, useUsuario } from "@/lib/hooks";
+import { envioEncerradoPorData, nomeFesta } from "@/lib/festa";
+import { useAberta, useCodigo, useFotos, useGuardado, useUsuario } from "@/lib/hooks";
 import { ErroMidia, preparar } from "@/lib/midia";
 
 type Item = {
-  id: string; arquivo: File; previa: string | null; nome: string; missao: string;
+  id: string; arquivo: File; previa: string | null; nome: string;
   estado: "espera" | "enviando" | "pronto" | "erro"; progresso: number; erro?: string; tentar?: boolean;
 };
 
@@ -27,15 +27,24 @@ function explicar(e: unknown) {
   return `Não foi enviada (${detalhe}). Tente de novo.`;
 }
 
+/** Laço dourado em cima do presente, no fim da fita. */
+function Laco({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 84 60" className={className} aria-hidden>
+      <path d="M38 28L28 56l7-4 5 6 2-28zM46 28l10 28-7-4-5 6-2-28z" fill="#d4a43a" />
+      <path d="M42 26C30 8 6 4 6 20s22 14 36 6zM42 26C54 8 78 4 78 20S56 34 42 26z" fill="#e9b949" />
+      <path d="M42 26C32 16 16 13 14 21s16 9 28 5zM42 26c10-10 26-13 28-5s-16 9-28 5z" fill="#c8962c" />
+      <rect x="34" y="19" width="16" height="15" rx="5" fill="#f2cd6a" stroke="#a9801f" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 export default function Enviar() {
   const codigo = useCodigo();
   const { usuario, erro: erroLogin } = useUsuario();
   const aberta = useAberta(codigo, usuario) && !envioEncerradoPorData();
   const { fotos, erro } = useFotos(codigo, usuario?.uid, 6);
   const [nome, setNome] = useGuardado("natal:nome");
-  const missaoUrl = useMissaoDaUrl();
-  const [escolhida, setEscolhida] = useState<string | null>(null);
-  const missao = acharMissao(escolhida ?? missaoUrl);
   const [itens, setItens] = useState<Item[]>([]);
   const [faltaNome, setFaltaNome] = useState(false);
   const campoNome = useRef<HTMLInputElement>(null);
@@ -56,7 +65,7 @@ export default function Enviar() {
       try {
         const midia = await preparar(item.arquivo);
         await dados.enviar(
-          { codigo, uid: usuario.uid, nome: item.nome, missao: item.missao, midia },
+          { codigo, uid: usuario.uid, nome: item.nome, midia },
           (progresso) => mudar(item.id, { progresso }),
         );
         ocupado.current = false;
@@ -89,7 +98,7 @@ export default function Enviar() {
 
   function receber(e: React.ChangeEvent<HTMLInputElement>) {
     const novos = Array.from(e.target.files ?? []).map((arquivo): Item => ({
-      id: crypto.randomUUID(), arquivo, nome: (nome ?? "").trim(), missao: missao?.id ?? "",
+      id: crypto.randomUUID(), arquivo, nome: (nome ?? "").trim(),
       previa: arquivo.type.startsWith("image/") ? URL.createObjectURL(arquivo) : null,
       estado: "espera", progresso: 0,
     }));
@@ -108,39 +117,34 @@ export default function Enviar() {
       <main className="mx-auto min-h-dvh max-w-lg pb-12">
         {/* O presente: papel, fita e etiqueta */}
         <header className="papel relative overflow-hidden px-5 pb-10 pt-8">
-          <div className="absolute inset-y-0 right-10 w-9 bg-manga" />
-          <div className="absolute inset-x-0 bottom-20 h-9 bg-manga" />
-          <h1 className="relative w-fit max-w-[19rem] -rotate-2 rounded-md bg-folha px-4 py-3 font-letreiro text-[2.5rem] leading-[1.05] text-white">
+          <div className="absolute inset-y-0 right-10 w-9 bg-dourado" />
+          <div className="absolute inset-x-0 bottom-20 h-9 bg-dourado" />
+          <Laco className="absolute -top-1 right-4 w-21" />
+          <h1 className="relative w-fit max-w-[min(19rem,calc(100%-5.5rem))] -rotate-2 rounded-md bg-pinheiro px-4 py-3 font-letreiro text-[2.5rem] leading-[1.05] text-white">
             {nomeFesta}
           </h1>
-          <div className="relative mt-7 rounded-md rounded-l-[2.5rem] bg-white py-4 pl-14 pr-5 shadow-[0_6px_0_var(--color-goiaba-escura)]">
-            <span className="absolute left-5 top-1/2 size-5 -translate-y-1/2 rounded-full bg-goiaba" />
+          <div className="relative mt-7 rounded-md rounded-l-[2.5rem] bg-neve text-pinheiro py-4 pl-14 pr-5 shadow-[0_6px_0_var(--color-vermelho-escuro)]">
+            <span className="absolute left-5 top-1/2 size-5 -translate-y-1/2 rounded-full bg-vermelho" />
             <label htmlFor="nome" className="block font-semibold">Fotos de</label>
             <input
               id="nome" ref={campoNome} value={nome ?? ""} maxLength={40} autoComplete="given-name" placeholder="seu nome"
               onChange={(e) => { setNome(e.target.value); setFaltaNome(false); }}
               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
               aria-invalid={faltaNome} aria-describedby={faltaNome ? "falta-nome" : undefined}
-              className="w-full border-b-2 border-piscina-media bg-transparent py-1 text-2xl font-bold outline-none placeholder:font-normal placeholder:text-folha/60 focus:border-goiaba"
+              className="w-full border-b-2 border-neve-media bg-transparent py-1 text-2xl font-bold outline-none placeholder:font-normal placeholder:text-pinheiro/60 focus:border-vermelho"
             />
-            {faltaNome && <p id="falta-nome" role="alert" className="mt-2 font-semibold text-goiaba-escura">Escreva seu nome antes de enviar.</p>}
+            {faltaNome && <p id="falta-nome" role="alert" className="mt-2 font-semibold text-vermelho-escuro">Escreva seu nome antes de enviar.</p>}
           </div>
         </header>
+        <div className="pisca -mt-1" aria-hidden />
 
         <div className="px-5">
-          {missao && (
-            <section className="mt-7">
-              <h2 className="font-letreiro text-3xl leading-tight text-goiaba-escura">{missao.titulo}</h2>
-              <p className="mt-1">{missao.convite}</p>
-            </section>
-          )}
-
           {aberta ? (
             <div className="mt-6 grid gap-3">
-              <button onClick={() => abrir(galeria)} className="min-h-16 rounded-md bg-folha px-5 text-xl font-bold text-white active:translate-y-0.5">
+              <button onClick={() => abrir(galeria)} className="min-h-16 rounded-md bg-vermelho px-5 text-xl font-bold text-white shadow-[0_5px_0_var(--color-vermelho-escuro)] active:translate-y-1 active:shadow-none">
                 Escolher da galeria
               </button>
-              <button onClick={() => abrir(camera)} className="min-h-16 rounded-md bg-manga px-5 text-xl font-bold active:translate-y-0.5">
+              <button onClick={() => abrir(camera)} className="min-h-16 rounded-md bg-dourado text-pinheiro px-5 text-xl font-bold shadow-[0_5px_0_#a9801f] active:translate-y-1 active:shadow-none">
                 Tirar foto agora
               </button>
               <p className="text-base">Pode escolher várias de uma vez.</p>
@@ -148,7 +152,7 @@ export default function Enviar() {
               <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={receber} />
             </div>
           ) : (
-            <p className="mt-6 rounded-md bg-white p-5 font-semibold">Os envios foram encerrados. As fotos continuam no mural.</p>
+            <p className="mt-6 rounded-md bg-neve text-pinheiro p-5 font-semibold">Os envios foram encerrados. As fotos continuam no mural.</p>
           )}
 
           {itens.length > 0 && (
@@ -160,15 +164,15 @@ export default function Enviar() {
               </h2>
               <ul className="mt-3 grid gap-2">
                 {itens.map((i) => (
-                  <li key={i.id} className="flex items-center gap-3 rounded-md bg-white p-2">
+                  <li key={i.id} className="flex items-center gap-3 rounded-md bg-neve text-pinheiro p-2">
                     {i.previa
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={i.previa} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="size-14 rounded-sm object-cover" />
-                      : <span className="grid size-14 place-items-center rounded-sm bg-piscina text-sm font-semibold">Arquivo</span>}
+                      : <span className="grid size-14 place-items-center rounded-sm bg-neve text-sm font-semibold">Arquivo</span>}
                     <div className="min-w-0 flex-1 text-base">
                       {i.estado === "erro" ? <p>{i.erro}</p>
                         : i.estado === "pronto" ? <p className="font-semibold">Enviada</p>
-                        : <progress value={i.progresso} className="h-3 w-full accent-goiaba" aria-label="Progresso do envio" />}
+                        : <progress value={i.progresso} className="h-3 w-full accent-vermelho" aria-label="Progresso do envio" />}
                     </div>
                     {i.tentar && i.estado === "erro" && (
                       <button onClick={() => mudar(i.id, { estado: "espera" })} className="min-h-12 px-3 font-bold underline">Tentar de novo</button>
@@ -179,33 +183,17 @@ export default function Enviar() {
             </section>
           )}
 
-          <Link href="/mural" className="mt-8 block rounded-md bg-white p-4">
-            <span className="text-xl font-bold underline decoration-manga decoration-4 underline-offset-4">Ver as fotos de todo mundo</span>
+          <Link href="/mural" className="mt-8 block rounded-md bg-neve text-pinheiro p-4">
+            <span className="text-xl font-bold underline decoration-dourado decoration-4 underline-offset-4">Ver as fotos de todo mundo</span>
             {fotos && fotos.length > 0 && (
               <span className="mt-3 grid grid-cols-3 gap-1.5">
                 {fotos.slice(0, 6).map((f) => f.mini
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img key={f.id} src={f.mini} alt={`Enviada por ${f.nome}`} className="aspect-square w-full rounded-sm object-cover" />
-                  : <span key={f.id} className="grid aspect-square place-items-center rounded-sm bg-piscina text-base">{f.nome}</span>)}
+                  : <span key={f.id} className="grid aspect-square place-items-center rounded-sm bg-neve text-base">{f.nome}</span>)}
               </span>
             )}
           </Link>
-
-          {aberta && (
-            <section className="mt-8">
-              <h2 className="text-xl font-bold">Escolha uma missão</h2>
-              <ul className="mt-2 divide-y-2 divide-piscina-media">
-                {missoes.filter((m) => m.id !== missao?.id).map((m) => (
-                  <li key={m.id}>
-                    <button onClick={() => { setEscolhida(m.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex min-h-14 w-full items-baseline justify-between gap-3 py-3 text-left">
-                      <span className="font-semibold">{m.titulo}</span>
-                      <span className="shrink-0 text-base">{m.local}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
       </main>
     </>

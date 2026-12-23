@@ -1,12 +1,4 @@
 {
   "nome": "Natal da Família Oliveira",
-  "enviosAte": "2027-01-07",
-  "missoes": [
-    { "id": "chegada", "local": "Porta de entrada", "titulo": "Selfie de chegada", "convite": "Todo mundo que chega tira uma. Vale careta." },
-    { "id": "arvore", "local": "Árvore de Natal", "titulo": "Com quem você mais ama", "convite": "Puxe a pessoa para perto da árvore e tire a foto." },
-    { "id": "mesa", "local": "Mesa da ceia", "titulo": "O prato mais bonito", "convite": "Fotografe antes de atacar." },
-    { "id": "cozinha", "local": "Cozinha", "titulo": "Quem fez a ceia", "convite": "Flagre os cozinheiros trabalhando." },
-    { "id": "sofa", "local": "Sala", "titulo": "Três gerações juntas", "convite": "Junte avós, pais e filhos na mesma foto." },
-    { "id": "brinde", "local": "Bebidas", "titulo": "A hora do brinde", "convite": "Copos para cima e todo mundo olhando." }
-  ]
+  "enviosAte": "2027-01-07"
 }

@@ -13,7 +13,7 @@ const arquivos = () => sb().storage.from("fotos");
 const RECARGA = 30_000;
 
 type Linha = {
-  id: string; uid: string; nome: string; missao: string; tem_mini: boolean;
+  id: string; uid: string; nome: string; tem_mini: boolean;
   largura: number; altura: number; criado_em: string;
 };
 
@@ -21,12 +21,29 @@ function paraFoto(l: Linha): Foto {
   const base = `${l.uid}/${l.id}`;
   const endereco = (caminho: string) => arquivos().getPublicUrl(caminho).data.publicUrl;
   return {
-    id: l.id, uid: l.uid, nome: l.nome, missao: l.missao, largura: l.largura, altura: l.altura,
+    id: l.id, uid: l.uid, nome: l.nome, largura: l.largura, altura: l.altura,
     criadoEm: new Date(l.criado_em),
     url: endereco(`${base}.jpg`),
     mini: l.tem_mini ? endereco(`${base}_mini.jpg`) : null,
     baixar: arquivos().getPublicUrl(`${base}.jpg`, { download: `natal-${l.id.slice(0, 8)}.jpg` }).data.publicUrl,
   };
+}
+
+/**
+ * Envia os bytes crus, e não o Blob: com Blob a biblioteca monta um FormData e ignora o
+ * contentType, caminho que falhava no Safari do iPhone. Tenta de novo uma vez se a conexão cair.
+ */
+async function subir(caminho: string, blob: Blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const opcoes = { contentType: "image/jpeg", cacheControl: "31536000" };
+  let r = await arquivos().upload(caminho, bytes, opcoes);
+  if (r.error && r.error.name === "StorageUnknownError") {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    r = await arquivos().upload(caminho, bytes, opcoes);
+    // A primeira tentativa pode ter chegado ao servidor antes de a resposta se perder.
+    if (r.error && (r.error as { statusCode?: string }).statusCode === "409") return { error: null };
+  }
+  return r;
 }
 
 // Cada celular apresenta o código uma vez por visita.
@@ -119,12 +136,10 @@ export const dadosSupabase: Dados = {
     return () => { ativo = false; clearTimeout(nova); data.subscription.unsubscribe(); };
   },
 
-  ouvirFotos({ codigo, missao, limite }, cb, erro) {
+  ouvirFotos({ codigo, limite }, cb, erro) {
     let ativo = true;
     const parar = acompanhar(codigo, "fotos", async () => {
-      let q = sb().from("fotos").select("*").order("criado_em", { ascending: false }).limit(limite);
-      if (missao) q = q.eq("missao", missao);
-      const { data, error } = await q;
+      const { data, error } = await sb().from("fotos").select("*").order("criado_em", { ascending: false }).limit(limite);
       if (error) throw error;
       if (ativo) cb((data as Linha[]).map(paraFoto));
     }, erro);
@@ -148,22 +163,22 @@ export const dadosSupabase: Dados = {
     if (!data.length) throw { code: "permission-denied" };
   },
 
-  async enviar({ codigo, uid, nome, missao, midia }, progresso) {
+  async enviar({ codigo, uid, nome, midia }, progresso) {
     await entrarNaFesta(codigo);
     progresso(0.1);
     const id = crypto.randomUUID();
     const base = `${uid}/${id}`;
-    const opcoes = { contentType: "image/jpeg", cacheControl: "31536000" };
 
-    const principal = await arquivos().upload(`${base}.jpg`, midia.arquivo, opcoes);
+    const principal = await subir(`${base}.jpg`, midia.arquivo);
     if (principal.error) throw principal.error;
     progresso(0.75);
     // Sem miniatura a foto ainda aparece, então uma falha aqui não derruba o envio.
-    const mini = await arquivos().upload(`${base}_mini.jpg`, midia.mini, opcoes);
+    const mini = await subir(`${base}_mini.jpg`, midia.mini);
     progresso(0.9);
 
     const { error } = await sb().from("fotos").insert({
-      id, uid, nome, missao, tem_mini: !mini.error, largura: midia.largura, altura: midia.altura,
+      // O banco ainda tem a coluna missao, das missões que saíram do site.
+      id, uid, nome, missao: "", tem_mini: !mini.error, largura: midia.largura, altura: midia.altura,
     });
     if (error) {
       await arquivos().remove([`${base}.jpg`, `${base}_mini.jpg`]);
